@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Roboto} from "next/font/google";
+import { Roboto } from "next/font/google";
 import "./globals.css";
+import Layout from "@/components/RootLayout";
 
 const roboto = Roboto({
   subsets: ["latin"],
@@ -9,7 +10,8 @@ const roboto = Roboto({
 
 export const metadata: Metadata = {
   title: "Admission Portal",
-  description: "A platform for managing online applications efficiently and effectively.",
+  description:
+    "A platform for managing online applications efficiently and effectively.",
 };
 
 export default function RootLayout({
@@ -23,7 +25,9 @@ export default function RootLayout({
       className={`${roboto.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body>
+        <Layout>{children}</Layout>
+      </body>
     </html>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import Loading from "@/components/Loading";
-import { createClient } from "@/lib/supabase/client";
+import Logo from "@/components/Logo";
+import { signUp } from "@/lib/authClient";
 import {
   ArrowUpRight,
   EyeIcon,
@@ -11,7 +12,6 @@ import {
   Phone,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { toast } from "sonner";
 
@@ -26,9 +26,6 @@ export default function AdmissionRegister() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const supabase = createClient();
-  const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -88,25 +85,34 @@ export default function AdmissionRegister() {
     setIsLoading(true);
 
     try {
-      const { data: authData, error: signUpError } = await supabase.auth.signUp(
-        {
-          email: formData.email,
-          password: formData.password,
-          options: {
-            data: {
-              phone: formData.phone,
-            },
-          },
-        },
-      );
+      const { error } = await signUp.email({
+        email: formData.email,
+        password: formData.password,
+        phoneNumber: formData.phone,
+        name: "",
+        callbackURL: "/",
+      });
 
-      toast(
-        "Registration successful! Please check your email to verify your account.",
-      );
-      router.push("/login");
-      router.refresh();
+      if (error) {
+        setErrors({
+          submit: error.message ?? "An error occurred during sign up.",
+        });
+        setIsLoading(false);
+        return;
+      }
 
-      if (signUpError) throw signUpError;
+      toast.success("Account created successfully!", {
+        description: "Please check your email for the verification link.",
+      });
+
+      setFormData({
+        email: "",
+        phone: "",
+        password: "",
+        confirmPassword: "",
+      });
+
+      setIsLoading(false);
     } catch (err) {
       if (err instanceof Error) {
         setErrors({ submit: err.message });
@@ -131,21 +137,7 @@ export default function AdmissionRegister() {
       <div className="relative w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl shadow-md mb-4">
-            <svg
-              className="w-10 h-10 text-indigo-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-              />
-            </svg>
-          </div>
+          <Logo />
           <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
             Create Account
           </h1>
