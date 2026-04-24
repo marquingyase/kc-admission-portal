@@ -10,8 +10,10 @@ import {
   Lock,
   MailIcon,
   Phone,
+  User,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { toast } from "sonner";
 
@@ -19,6 +21,7 @@ export default function AdmissionRegister() {
   const [formData, setFormData] = useState({
     email: "",
     phone: "",
+    name: "",
     password: "",
     confirmPassword: "",
   });
@@ -26,6 +29,8 @@ export default function AdmissionRegister() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -89,7 +94,7 @@ export default function AdmissionRegister() {
         email: formData.email,
         password: formData.password,
         phoneNumber: formData.phone,
-        name: "",
+        name: formData.name,
         callbackURL: "/",
       });
 
@@ -108,9 +113,12 @@ export default function AdmissionRegister() {
       setFormData({
         email: "",
         phone: "",
+        name: "",
         password: "",
         confirmPassword: "",
       });
+
+      router.push("/login");
 
       setIsLoading(false);
     } catch (err) {
@@ -155,6 +163,35 @@ export default function AdmissionRegister() {
                 <p className="text-sm text-red-700">{errors.submit}</p>
               </div>
             )}
+
+            {/* Name Field */}
+            <div>
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
+                Full Name <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <User className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  className={`block w-full pl-10 pr-3 py-2.5 border ${errors.name ? "border-red-500 ring-1 ring-red-500" : "border-gray-300"} rounded-xl bg-white/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 text-gray-900`}
+                  placeholder="John Doe"
+                  disabled={isLoading}
+                />
+              </div>
+              {errors.name && (
+                <p className="mt-1 text-xs text-red-600">{errors.name}</p>
+              )}
+            </div>
 
             {/* Email Field */}
             <div>

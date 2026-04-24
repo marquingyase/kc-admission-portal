@@ -1,6 +1,6 @@
 export default function Logo() {
   return (
-    <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl shadow-md mb-4">
+    <div className="inline-flex items-center justify-center p-3 bg-white rounded-2xl shadow-md">
       <svg
         className="w-10 h-10 text-indigo-600"
         fill="none"
