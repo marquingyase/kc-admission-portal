@@ -2,6 +2,7 @@
 "use client";
 
 import { Calendar, Check, Clock, Eye, FileText, FileQuestion, AlertCircle, CreditCard, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 interface Application {
@@ -351,13 +352,12 @@ export default function ApplicationCard({
             </button>
           )}
           
-          <button
-            onClick={() => onViewDetails?.(application._id)}
+          <Link href="/dashboard/help" rel="noopener noreferrer"
             className="flex-1 inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
           >
             <FileQuestion className="h-4 w-4 mr-2" />
             <span>Need Help?</span>
-          </button>
+          </Link>
         </div>
       </div>
     </div>

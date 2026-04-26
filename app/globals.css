@@ -72,3 +72,8 @@ button {
     print-color-adjust: exact;
   }
 }
+
+
+button {
+  cursor: pointer !important;
+}

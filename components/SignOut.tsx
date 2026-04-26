@@ -16,7 +16,7 @@ export default function SignOutButton({
   const handleSignOut = async () => {
     onSignOut?.();
     await signOut();
-    router.push("/signin");
+    router.push("/");
     router.refresh();
   };
 

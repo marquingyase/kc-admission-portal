@@ -92,9 +92,6 @@ export default function ApplicationsPage() {
   const user = session?.data?.user;
 
   const [applications, setApplications] = useState<Application[]>([]);
-  const [filteredApplications, setFilteredApplications] = useState<
-    Application[]
-  >([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
@@ -103,79 +100,54 @@ export default function ApplicationsPage() {
   const [sortField, setSortField] = useState<string>("createdAt");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
-  useEffect(() => {
-    if (user) {
-      fetchApplications();
-    }
-  }, [user, filterStatus, filterPayment, filterType]);
+useEffect(() => {
+  if (user) {
+    const fetchApplications = async () => {
+      try {
+        setLoading(true);
 
-  const fetchApplications = async () => {
-    try {
-      setLoading(true);
+        // Build query params
+        const params = new URLSearchParams();
+        if (filterStatus !== "all") params.append("status", filterStatus);
+        if (filterPayment !== "all") params.append("paymentStatus", filterPayment);
+        if (filterType !== "all") params.append("applicantType", filterType);
+        
+        // Add search parameter
+        if (searchTerm && searchTerm.trim()) {
+          params.append("search", searchTerm.trim());
+        }
+        
+        // Add sorting
+        params.append("sortField", sortField);
+        params.append("sortDirection", sortDirection);
 
-      // Build query params
-      const params = new URLSearchParams();
-      if (filterStatus !== "all") params.append("status", filterStatus);
-      if (filterPayment !== "all")
-        params.append("paymentStatus", filterPayment);
-      if (filterType !== "all") params.append("applicantType", filterType);
-
-      const response = await fetch(`/api/applications?${params.toString()}`);
-
-      if (!response.ok) throw new Error("Failed to fetch applications");
-
-      const data = await response.json();
-      const applicationsList = Array.isArray(data)
-        ? data
-        : data.applications || [];
-
-      setApplications(applicationsList);
-      setFilteredApplications(applicationsList);
-    } catch (error) {
-      console.error("Error fetching applications:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    let filtered = [...applications];
-
-    // Apply search filter
-    if (searchTerm) {
-      filtered = filtered.filter((app) => {
-        const searchStr = searchTerm.toLowerCase();
-        return (
-          app.applicationNumber?.toLowerCase().includes(searchStr) ||
-          app.personalDetails?.firstName?.toLowerCase().includes(searchStr) ||
-          app.personalDetails?.surname?.toLowerCase().includes(searchStr) ||
-          app.programmeChoices?.firstChoice?.name
-            ?.toLowerCase()
-            .includes(searchStr) ||
-          app.applicantType?.toLowerCase().includes(searchStr)
+        const response = await fetch(
+          `/api/applications?${params.toString()}`,
         );
-      });
-    }
 
-    // Apply sorting
-    filtered.sort((a, b) => {
-      let aValue: any = a[sortField as keyof Application];
-      let bValue: any = b[sortField as keyof Application];
+        if (!response.ok) throw new Error("Failed to fetch applications");
 
-      if (sortField === "createdAt" || sortField === "updatedAt") {
-        aValue = new Date(aValue).getTime();
-        bValue = new Date(bValue).getTime();
+        const data = await response.json();
+        const applicationsList = data.applications || [];
+        
+        setApplications(applicationsList);
+        
+        // You can also use stats if needed
+        console.log('Application stats:', data.stats);
+        console.log('Pagination:', data.pagination);
+      } catch (error) {
+        console.error("Error fetching applications:", error);
+      } finally {
+        setLoading(false);
       }
+    };
 
-      if (sortDirection === "asc") {
-        return aValue > bValue ? 1 : -1;
-      } else {
-        return aValue < bValue ? 1 : -1;
-      }
-    });
+    fetchApplications();
+  }
+}, [user, filterStatus, filterPayment, filterType, searchTerm, sortField, sortDirection]);
 
-    setFilteredApplications(filtered);
-  }, [applications, searchTerm, sortField, sortDirection]);
+
+const filteredApplications = applications;
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -394,7 +366,7 @@ export default function ApplicationsPage() {
                     >
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="h-10 w-10 flex-shrink-0 bg-indigo-100 rounded-full flex items-center justify-center">
+                          <div className="h-10 w-10 shrink-0 bg-indigo-100 rounded-full flex items-center justify-center">
                             <FileText className="h-5 w-5 text-indigo-600" />
                           </div>
                           <div className="ml-4">

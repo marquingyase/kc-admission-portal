@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "@/lib/authClient";
 import {
@@ -16,7 +16,6 @@ import {
   AlertCircle,
   XCircle,
   ChevronRight,
-  Download,
   Printer,
   Calendar,
   Phone,
@@ -171,9 +170,10 @@ export default function ApplicationDetailsPage() {
 
       const data = await response.json();
       setApplication(data.application || data);
-    } catch (error: any) {
-      console.error("Error fetching application:", error);
-      setError(error.message || "Failed to load application");
+    } catch (error) {
+      if (error instanceof Error) {
+        setError(error.message || "Failed to load application");
+      }
     } finally {
       setLoading(false);
     }
@@ -181,20 +181,32 @@ export default function ApplicationDetailsPage() {
 
   useEffect(() => {
     if (session?.data?.user) {
+      const fetchApplication = async () => {
+        try {
+          setLoading(true);
+          setError(null);
+          const response = await fetch(`/api/applications/${params.id}`);
+
+          if (!response.ok) {
+            if (response.status === 404) {
+              throw new Error("Application not found");
+            }
+            throw new Error("Failed to fetch application");
+          }
+
+          const data = await response.json();
+          setApplication(data.application || data);
+        } catch (error) {
+          if (error instanceof Error) {
+            setError(error.message || "Failed to load application");
+          }
+        } finally {
+          setLoading(false);
+        }
+      };
       fetchApplication();
     }
-  }, [session, fetchApplication]);
-
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "N/A";
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  }, [session, fetchApplication, params.id]);
 
   const formatShortDate = (dateString?: string) => {
     if (!dateString) return "N/A";
@@ -211,13 +223,15 @@ export default function ApplicationDetailsPage() {
     window.print();
   }, []);
 
-  const getProgrammeName = (code?: string) => {
-    if (!code) return "Not selected";
-    return PROGRAMMES[code] || `Programme ${code}`;
-  };
-
   const getStatusBadge = (status: string) => {
-    const styles: Record<string, { bg: string; text: string; icon: any }> = {
+    const styles: Record<
+      string,
+      {
+        bg: string;
+        text: string;
+        icon: React.ComponentType<{ className?: string }>;
+      }
+    > = {
       draft: { bg: "bg-gray-100", text: "text-gray-700", icon: Clock },
       submitted: { bg: "bg-blue-100", text: "text-blue-700", icon: FileText },
       under_review: {
@@ -245,7 +259,14 @@ export default function ApplicationDetailsPage() {
   };
 
   const getPaymentBadge = (status: string) => {
-    const styles: Record<string, { bg: string; text: string; icon: any }> = {
+    const styles: Record<
+      string,
+      {
+        bg: string;
+        text: string;
+        icon: React.ComponentType<{ className?: string }>;
+      }
+    > = {
       paid: { bg: "bg-green-100", text: "text-green-700", icon: CheckCircle },
       pending: { bg: "bg-yellow-100", text: "text-yellow-700", icon: Clock },
       failed: { bg: "bg-red-100", text: "text-red-700", icon: AlertCircle },
@@ -262,17 +283,9 @@ export default function ApplicationDetailsPage() {
     );
   };
 
-  const tabs = [
-    { id: "personal", label: "Personal", icon: User },
-    { id: "parent", label: "Parent/Guardian", icon: Users },
-    { id: "education", label: "Education", icon: GraduationCap },
-    { id: "programme", label: "Programme", icon: BookOpen },
-    { id: "declaration", label: "Declaration", icon: Shield },
-  ];
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div className="flex items-center justify-center min-h-100">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading application details...</p>
@@ -786,7 +799,9 @@ function ProgrammeDetailsTab({ details }: { details?: ProgrammeChoices }) {
 
       <div className="space-y-4">
         {["firstChoice", "secondChoice", "thirdChoice"].map((choice) => {
-          const choiceData = details[choice as keyof ProgrammeChoices] as any;
+          const choiceData = details[choice as keyof ProgrammeChoices] as
+            | { code?: string; option?: string }
+            | undefined;
           return (
             <div key={choice} className="bg-gray-50 rounded-lg p-4">
               <h4 className="text-sm font-semibold text-gray-700 capitalize mb-2">
@@ -902,7 +917,7 @@ function DetailItem({
 }: {
   label: string;
   value?: string | null;
-  icon?: any;
+  icon?: React.ComponentType<{ className?: string }>;
   fullWidth?: boolean;
 }) {
   return (

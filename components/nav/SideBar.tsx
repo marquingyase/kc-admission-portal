@@ -1,6 +1,6 @@
 "use client";
 
-import { File, Home, X } from "lucide-react";
+import { File, FileQuestion, Home, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "../Logo";
@@ -15,6 +15,7 @@ interface NavItem {
 const navigation: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "My Applications", href: "/dashboard/applications", icon: File },
+  { name: "Help", href: "/dashboard/help", icon: FileQuestion  },
 ];
 
 export default function SideBar({
