@@ -1,6 +1,6 @@
 "use client";
 
-import { forgetPassword } from "@/lib/authClient";
+// import { forgetPassword } from "@/lib/authClient";
 import Image from "next/image";
 import Link from "next/link";
 import { ChangeEvent, useState } from "react";
@@ -22,36 +22,36 @@ export default function Page() {
     }));
   };
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setLoading(true);
+  // async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  //   e.preventDefault();
+  //   setLoading(true);
 
-    try {
-      const { error } = await forgetPassword({
-        email: formData.email,
-      });
+  //   try {
+  //     const { error } = await forgetPassword({
+  //       email: formData.email,
+  //     });
 
-      if (error) {
-        setError(error.message);
-        setLoading(false);
-        return;
-      }
+  //     if (error) {
+  //       setError(error.message);
+  //       setLoading(false);
+  //       return;
+  //     }
 
-      setLoading(false);
-      setFormData({
-        email: "",
-      });
+  //     setLoading(false);
+  //     setFormData({
+  //       email: "",
+  //     });
 
-      toast.success("Password reset link sent to your email.", {
-        description:
-          "Please check your inbox and follow the instructions to reset your password.",
-      });
-    } catch (err) {
-      console.error(err);
-      setError("Failed to send password reset link. Please try again.");
-      setLoading(false);
-    }
-  }
+  //     toast.success("Password reset link sent to your email.", {
+  //       description:
+  //         "Please check your inbox and follow the instructions to reset your password.",
+  //     });
+  //   } catch (err) {
+  //     console.error(err);
+  //     setError("Failed to send password reset link. Please try again.");
+  //     setLoading(false);
+  //   }
+  // }
   return (
     <main className="flex items-center justify-center min-h-screen tracking-tighter">
       <div className="px-4 ">
@@ -73,7 +73,7 @@ export default function Page() {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-8">
+          <form className="space-y-8">
             {/* Email */}
             <div className="flex flex-col">
               <label htmlFor="email" className="font-semibold">
