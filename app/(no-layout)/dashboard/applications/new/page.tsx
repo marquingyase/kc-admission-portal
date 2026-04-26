@@ -1,7 +1,14 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, Suspense, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  Suspense,
+  useRef,
+} from "react";
+import { useRouter } from "next/navigation";
 import PersonalDetails from "@/components/application/PersonalDetails";
 import Declaration from "@/components/application/Declaration";
 import ProgrammeChoices from "@/components/application/ProgrammeChoices";
@@ -9,16 +16,32 @@ import EducationDetails from "@/components/application/EducationDetails";
 import ParentDetails from "@/components/application/ParentDetails";
 import Stepper from "@/components/application/Stepper";
 import { AlertCircle, CheckCircle, Save } from "lucide-react";
+import {
+  DeclarationFormData,
+  EducationFormData,
+  ParentDetailsData,
+  PersonalDetailsFormData,
+  ProgrammeChoicesFormData,
+} from "@/types";
+
+interface ApplyFormData {
+  personalDetails: PersonalDetailsFormData;
+  parentDetails: ParentDetailsData;
+  education: EducationFormData;
+  programmeChoices: ProgrammeChoicesFormData;
+  declaration: DeclarationFormData;
+}
 
 function ApplyPageContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [applicationId, setApplicationId] = useState<string | null>(null);
   const [stageErrors, setStageErrors] = useState<Record<number, string>>({});
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveStatus, setSaveStatus] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
 
   // Use refs to avoid dependency issues
   const currentStepRef = useRef(currentStep);
@@ -35,7 +58,7 @@ function ApplyPageContent() {
     currentStepRef.current = currentStep;
   }, [currentStep]);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ApplyFormData>({
     personalDetails: {},
     parentDetails: {},
     education: {},
@@ -52,7 +75,7 @@ function ApplyPageContent() {
   useEffect(() => {
     const checkAccess = async () => {
       const savedId = localStorage.getItem("currentApplicationId");
-      
+
       if (!savedId) {
         router.push("/dashboard/payment");
         return;
@@ -60,14 +83,14 @@ function ApplyPageContent() {
 
       try {
         const response = await fetch(`/api/applications/${savedId}`);
-        
+
         if (!response.ok) {
           router.push("/dashboard/payment");
           return;
         }
 
         const data = await response.json();
-        
+
         // Check if payment is completed
         if (data.application.paymentStatus !== "paid") {
           router.push("/dashboard/payment");
@@ -88,7 +111,7 @@ function ApplyPageContent() {
         if (data.application.lastUpdatedStage !== undefined) {
           setCurrentStep(data.application.lastUpdatedStage);
         }
-        
+
         setInitialLoading(false);
       } catch (error) {
         console.error("Failed to load application:", error);
@@ -149,18 +172,21 @@ function ApplyPageContent() {
   );
 
   const validateStage = useCallback(
-    (stageId: string, data: any): { isValid: boolean; missingFields: string[] } => {
+    (
+      stageId: string,
+      data: any,
+    ): { isValid: boolean; missingFields: string[] } => {
       const stage = steps.find((s) => s.id === stageId);
       if (!stage) return { isValid: false, missingFields: [] };
 
       const missingFields: string[] = [];
 
       for (const field of stage.compulsory) {
-        let value = data[field];
+        let value = data[field] as unknown;
 
         if (field.includes(".")) {
           const parts = field.split(".");
-          value = data[parts[0]]?.[parts[1]];
+          value = data[parts[0]]?.[parts[1]] as unknown;
         }
 
         if (!value || (typeof value === "string" && value.trim() === "")) {
@@ -186,7 +212,7 @@ function ApplyPageContent() {
       }
       return { ...prev, [step]: data };
     });
-    
+
     // Clear error for current step
     setStageErrors((prev) => {
       const step = currentStepRef.current;
@@ -204,13 +230,20 @@ function ApplyPageContent() {
     const currentStageData = formData[currentStepId as keyof typeof formData];
 
     // Validate compulsory fields
-    const { isValid, missingFields } = validateStage(currentStepId, currentStageData);
-    
+    const { isValid, missingFields } = validateStage(
+      currentStepId,
+      currentStageData as ApplyFormData,
+    );
+
     if (!isValid) {
-      const fieldNames = missingFields.map(field => 
-        field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())
-      ).join(', ');
-      
+      const fieldNames = missingFields
+        .map((field) =>
+          field
+            .replace(/([A-Z])/g, " $1")
+            .replace(/^./, (str) => str.toUpperCase()),
+        )
+        .join(", ");
+
       setStageErrors({
         ...stageErrors,
         [currentStep]: `Please fill in the following required fields: ${fieldNames}`,
@@ -281,11 +314,14 @@ function ApplyPageContent() {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    
+
     const currentStageId = steps[currentStep].id;
     const currentStageData = formData[currentStageId as keyof typeof formData];
-    const { isValid } = validateStage(currentStageId, currentStageData);
-    
+    const { isValid } = validateStage(
+      currentStageId,
+      currentStageData as ApplyFormData,
+    );
+
     if (isValid) {
       setCurrentStep(stepIndex);
     } else {
@@ -298,9 +334,9 @@ function ApplyPageContent() {
 
   const handleSubmitFinal = async () => {
     const confirmed = window.confirm(
-      "Are you sure you want to submit your application? You won't be able to make changes after submission."
+      "Are you sure you want to submit your application? You won't be able to make changes after submission.",
     );
-    
+
     if (!confirmed) return;
 
     // Save all data first
@@ -333,6 +369,7 @@ function ApplyPageContent() {
         });
       }
     } catch (error) {
+      console.error("Failed to submit application:", error);
       setStageErrors({
         ...stageErrors,
         [currentStep]: "Network error. Please try again.",
@@ -359,54 +396,89 @@ function ApplyPageContent() {
     });
   }, []); // Empty dependency - uses refs
 
-  // FIXED: Create stable step props that doesn't cause re-renders
-  const stepPropsMap = useRef<Record<number, any>>({});
+  // Create individual prop getters for each component
+  const getPersonalDetailsProps = useCallback(
+    () => ({
+      onUpdate: (data: PersonalDetailsFormData) =>
+        updateFormData("personalDetails", data),
+      initialData: formData.personalDetails as
+        | PersonalDetailsFormData
+        | undefined,
+      onValidate: handleValidation,
+    }),
+    [formData.personalDetails, handleValidation, updateFormData],
+  );
 
-  const getCurrentStepProps = useCallback(() => {
-    const step = currentStep;
-    const stepId = steps[step].id;
-    
-    // Create or reuse props for this step
-    if (!stepPropsMap.current[step]) {
-      stepPropsMap.current[step] = {
-        onUpdate: (data: any) => updateFormData(stepId, data),
-        initialData: formData[stepId as keyof typeof formData],
-        onValidate: handleValidation,
-      };
-    } else {
-      // Update only initialData
-      stepPropsMap.current[step] = {
-        ...stepPropsMap.current[step],
-        initialData: formData[stepId as keyof typeof formData],
-      };
-    }
-    
-    return stepPropsMap.current[step];
-  }, [currentStep, formData, updateFormData, handleValidation, steps]);
+  const getParentDetailsProps = useCallback(
+    () => ({
+      onUpdate: (data: ParentDetailsData) => updateFormData("parentDetails", data),
+      initialData: formData.parentDetails as ParentDetailsData | undefined,
+      onValidate: handleValidation,
+    }),
+    [formData.parentDetails, handleValidation, updateFormData],
+  );
 
-  const renderStep = () => {
-    const props = getCurrentStepProps();
+  const getEducationDetailsProps = useCallback(
+    () => ({
+      onUpdate: (data: EducationFormData) => updateFormData("education", data),
+      initialData: formData.education as EducationFormData | undefined,
+      onValidate: handleValidation,
+    }),
+    [formData.education, handleValidation, updateFormData],
+  );
 
+  const getProgrammeChoicesProps = useCallback(
+    () => ({
+      onUpdate: (data: ProgrammeChoicesFormData) =>
+        updateFormData("programmeChoices", data),
+      initialData: formData.programmeChoices as
+        | ProgrammeChoicesFormData
+        | undefined,
+      onValidate: handleValidation,
+    }),
+    [formData.programmeChoices, handleValidation, updateFormData],
+  );
+
+  const getDeclarationProps = useCallback(
+    () => ({
+      onUpdate: (data: DeclarationFormData) => updateFormData("declaration", data),
+      initialData: formData.declaration as DeclarationFormData | undefined,
+      onValidate: handleValidation,
+    }),
+    [formData.declaration, handleValidation, updateFormData],
+  );
+
+  const renderStep = useCallback(() => {
     switch (currentStep) {
       case 0:
-        return <PersonalDetails {...props} />;
+        return <PersonalDetails {...getPersonalDetailsProps()} />;
       case 1:
-        return <ParentDetails {...props} />;
+        return <ParentDetails {...getParentDetailsProps()} />;
       case 2:
-        return <EducationDetails {...props} />;
+        return <EducationDetails {...getEducationDetailsProps()} />;
       case 3:
-        return <ProgrammeChoices {...props} />;
+        return <ProgrammeChoices {...getProgrammeChoicesProps()} />;
       case 4:
-        return <Declaration {...props} />;
+        return <Declaration {...getDeclarationProps()} />;
       default:
         return null;
     }
-  };
+  }, [
+    currentStep,
+    getPersonalDetailsProps,
+    getParentDetailsProps,
+    getEducationDetailsProps,
+    getProgrammeChoicesProps,
+    getDeclarationProps,
+  ]);
 
   const isStageValid = () => {
     const currentStageId = steps[currentStep].id;
     const currentStageData = formData[currentStageId as keyof typeof formData];
-    const { isValid } = validateStage(currentStageId, currentStageData);
+    const { isValid } = validateStage(
+      currentStageId,
+      currentStageData as ApplyFormData,
+    );
     return isValid;
   };
 
@@ -426,7 +498,7 @@ function ApplyPageContent() {
       <div className="max-w-4xl mx-auto px-4">
         <div className="bg-white rounded-lg shadow-lg overflow-hidden">
           {/* Header */}
-          <div className="p-4 sm:p-6 bg-gradient-to-r from-blue-700 to-blue-900">
+          <div className="p-4 sm:p-6 bg-blue-900">
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-white">
@@ -471,7 +543,7 @@ function ApplyPageContent() {
             {stageErrors[currentStep] && (
               <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
                 <p className="text-red-600 text-sm flex items-center">
-                  <AlertCircle className="h-4 w-4 mr-2 flex-shrink-0" />
+                  <AlertCircle className="h-4 w-4 mr-2 shrink-0" />
                   {stageErrors[currentStep]}
                 </p>
               </div>
@@ -532,7 +604,9 @@ function ApplyPageContent() {
             <div className="mt-6">
               <div className="flex justify-between text-sm text-gray-500 mb-2">
                 <span>Application Progress</span>
-                <span>{Math.round(((currentStep + 1) / steps.length) * 100)}%</span>
+                <span>
+                  {Math.round(((currentStep + 1) / steps.length) * 100)}%
+                </span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
                 <div
@@ -556,14 +630,16 @@ function ApplyPageContent() {
 // Main page component with Suspense boundary
 export default function ApplyPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading application form...</p>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading application form...</p>
+          </div>
         </div>
-      </div>
-    }>
+      }
+    >
       <ApplyPageContent />
     </Suspense>
   );

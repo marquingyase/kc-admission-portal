@@ -1,10 +1,11 @@
 "use client";
 
+import { PersonalDetailsFormData } from "@/types";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 interface PersonalDetailsProps {
-  onUpdate: (data: any) => void;
-  initialData?: any;
+  onUpdate: (data: PersonalDetailsFormData) => void;
+  initialData?: Partial<PersonalDetailsFormData>;
   onValidate?: (isValid: boolean) => void;
 }
 
@@ -27,7 +28,7 @@ export default function PersonalDetails({
   initialData,
   onValidate,
 }: PersonalDetailsProps) {
-  const [formData, setFormData] = useState(() => ({
+  const [formData, setFormData] = useState<PersonalDetailsFormData>(() => ({
     surname: "",
     firstName: "",
     otherNames: "",
@@ -76,7 +77,7 @@ export default function PersonalDetails({
       }));
     }
     isInitialMount.current = false;
-  }, []); // Empty dependency - only run on mount
+  }, [initialData]); // Empty dependency - only run on mount
 
   // Call onUpdate only when formData actually changes (and not on initial mount)
   useEffect(() => {
@@ -91,7 +92,7 @@ export default function PersonalDetails({
     }
   }, [formData]); // Only depends on formData
 
-  const validateField = useCallback((name: string, value: any): string => {
+  const validateField = useCallback((name: string, value: string | undefined): string => {
     if (REQUIRED_FIELDS.includes(name) && (!value || value.trim() === "")) {
       return `${name.replace(/([A-Z])/g, " $1").trim()} is required`;
     }

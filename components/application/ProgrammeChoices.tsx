@@ -3,65 +3,13 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { AlertCircle, CheckCircle } from "lucide-react";
+import { FINANCING_OPTIONS, HEARD_FROM_OPTIONS, ProgrammeChoicesFormData, PROGRAMMES, STREAM_OPTIONS } from "@/types";
 
 interface ProgrammeChoicesProps {
-  onUpdate: (data: any) => void;
-  initialData?: any;
+  onUpdate: (data: ProgrammeChoicesFormData) => void;
+  initialData?: Partial<ProgrammeChoicesFormData>;
   onValidate?: (isValid: boolean) => void;
 }
-
-const programmes: Record<string, { name: string; options: string[] }> = {
-  "01": {
-    name: "B.Sc. Business Administration",
-    options: [
-      "Accounting",
-      "Banking and Finance",
-      "Marketing",
-      "Human Resource Management",
-    ],
-  },
-  "02": {
-    name: "B.Sc. Logistics, Procurement and Supply Chain Management",
-    options: [],
-  },
-  "03": { name: "B.Sc. Information and Communication Technology", options: [] },
-  "04": {
-    name: "B.A. Media and Communication Studies",
-    options: [
-      "Public Relations and Advertising",
-      "Print and Broadcast Journalism",
-    ],
-  },
-  "05": { name: "B.Sc. Nursing", options: [] },
-  "06": { name: "B.Sc. Midwifery", options: [] },
-  "07": { name: "B.A. Politics and International Relations", options: [] },
-  "09": {
-    name: "B.A. Public Administration and Leadership Studies",
-    options: [],
-  },
-  "10": { name: "B.Sc. Computer Science with Entrepreneurship", options: [] },
-};
-
-const FINANCING_OPTIONS = [
-  "Student Loan Trust",
-  "Study Leave",
-  "Self Financing",
-  "Other",
-];
-
-const STREAM_OPTIONS = [
-  "Regular (Full-time) at Kuntanase Main Campus",
-  "Weekend at Kumasi City Campus",
-];
-
-const HEARD_FROM_OPTIONS = [
-  "TV",
-  "Radio",
-  "Student/Staff of KC",
-  "Newspaper",
-  "MOGPA",
-  "Other",
-];
 
 const REQUIRED_FIELDS = ["firstChoice"];
 
@@ -111,7 +59,7 @@ export default function ProgrammeChoices({
       }));
     }
     isInitialMount.current = false;
-  }, []);
+  }, [initialData]);
 
   // Call onUpdate only when formData actually changes
   useEffect(() => {
@@ -160,7 +108,7 @@ export default function ProgrammeChoices({
     setFormData(prev => ({
       ...prev,
       [level]: { 
-        ...prev[level as keyof typeof prev] as any, 
+        ...prev[level as keyof typeof prev] as unknown as Record<string, string>,
         [field]: value,
         // Reset option when code changes
         ...(field === "code" ? { option: "" } : {}),
@@ -207,11 +155,11 @@ export default function ProgrammeChoices({
   }, []);
 
   const getOptions = useCallback((code: string): string[] => {
-    return programmes[code]?.options || [];
+    return PROGRAMMES[code]?.options || [];
   }, []);
 
   const getProgrammeName = useCallback((code: string): string => {
-    return programmes[code]?.name || "";
+    return PROGRAMMES[code]?.name || "";
   }, []);
 
   const isFirstChoiceValid = !!formData.firstChoice.code;
@@ -244,7 +192,7 @@ export default function ProgrammeChoices({
 
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
         <div className="flex items-start">
-          <AlertCircle className="h-5 w-5 text-blue-600 mr-2 mt-0.5 flex-shrink-0" />
+          <AlertCircle className="h-5 w-5 text-blue-600 mr-2 mt-0.5 shrink-0" />
           <div>
             <p className="text-sm font-medium text-blue-800">
               Programme Selection Guide
@@ -293,7 +241,7 @@ export default function ProgrammeChoices({
               required
             >
               <option value="">Select Programme</option>
-              {Object.entries(programmes).map(([code, programme]) => (
+              {Object.entries(PROGRAMMES).map(([code, programme]) => (
                 <option key={code} value={code}>
                   {code}. {programme.name}
                 </option>
@@ -369,7 +317,7 @@ export default function ProgrammeChoices({
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Select Programme</option>
-              {Object.entries(programmes).map(([code, programme]) => (
+              {Object.entries(PROGRAMMES).map(([code, programme]) => (
                 <option key={code} value={code}>
                   {code}. {programme.name}
                 </option>
@@ -435,7 +383,7 @@ export default function ProgrammeChoices({
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Select Programme</option>
-              {Object.entries(programmes).map(([code, programme]) => (
+              {Object.entries(PROGRAMMES).map(([code, programme]) => (
                 <option key={code} value={code}>
                   {code}. {programme.name}
                 </option>

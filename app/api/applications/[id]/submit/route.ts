@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { db as database } from '@/lib/db';
 import { authenticate } from '@/app/api/middleware/betterAuth';
+import { Application } from '@/types';
 
 export async function POST(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
 const urlParams = await params;
@@ -24,6 +25,7 @@ const urlParams = await params;
         try {
             objectId = new ObjectId(urlParams.id);
         } catch (e) {
+            console.error('Invalid application ID:', e);
             return NextResponse.json(
                 { error: 'Invalid application ID' },
                 { status: 400 }
@@ -95,7 +97,7 @@ const urlParams = await params;
     }
 }
 
-function validateApplication(data: any): string[] {
+function validateApplication(data: Application): string[] {
     const errors: string[] = [];
 
     // Validate Personal Details
@@ -127,7 +129,7 @@ function validateApplication(data: any): string[] {
     return errors;
 }
 
-async function generateApplicationNumber(db: any, userId: string): Promise<string> {
+async function generateApplicationNumber(db: typeof database, userId: string): Promise<string> {
     const year = new Date().getFullYear().toString().slice(-2);
     const count = await db
         .collection('applications')

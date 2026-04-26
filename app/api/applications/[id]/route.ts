@@ -5,7 +5,7 @@ import { db as database } from '@/lib/db';
 
 export async function GET(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     const urlParams = await params;
 
@@ -26,6 +26,7 @@ export async function GET(
                 userId: user.id,
             });
         } catch (e) {
+            console.error('Invalid application ID:', e);
             return NextResponse.json(
                 { error: 'Invalid application ID' },
                 { status: 400 }
@@ -51,7 +52,7 @@ export async function GET(
 
 export async function PATCH(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const urlParams = await params;
@@ -69,6 +70,7 @@ export async function PATCH(
         try {
             objectId = new ObjectId(urlParams.id);
         } catch (e) {
+            console.error('Invalid application ID:', e);
             return NextResponse.json(
                 { error: 'Invalid application ID' },
                 { status: 400 }

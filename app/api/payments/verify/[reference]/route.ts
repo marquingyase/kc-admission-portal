@@ -4,7 +4,7 @@ import { authenticate } from "@/app/api/middleware/betterAuth";
 
 export async function GET(
     req: NextRequest,
-    { params }: { params: { reference: string } }
+    { params }: { params: Promise<{ reference: string }> }
 ) {
     try {
 
@@ -157,7 +157,7 @@ export async function GET(
 }
 
 async function generateApplicationNumber(
-    db: any,
+    db: typeof database,
     applicantType: string
 ): Promise<string> {
     const year = new Date().getFullYear().toString().slice(-2);

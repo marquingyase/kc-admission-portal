@@ -12,6 +12,7 @@
     "@node-rs/argon2": "^2.0.2",
     "@paystack/inline-js": "^2.22.8",
     "better-auth": "^1.6.9",
+    "cloudinary": "^2.10.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.8.0",
     "mongodb": "^7.2.0",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.0",
     "@types/paystack__inline-js": "^1.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",

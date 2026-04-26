@@ -1,11 +1,13 @@
-// components/application/ParentDetails.tsx
 "use client";
 
+import { ParentDetailsData } from "@/types";
 import { useState, useEffect, useRef, useCallback } from "react";
 
+
+
 interface ParentDetailsProps {
-  onUpdate: (data: any) => void;
-  initialData?: any;
+  onUpdate: (data: ParentDetailsData) => void;
+  initialData?: ParentDetailsData;
   onValidate?: (isValid: boolean) => void;
 }
 
@@ -68,7 +70,7 @@ export default function ParentDetails({
     }
   }, [formData]); // Only depends on formData
 
-  const validateField = useCallback((name: string, value: any): string => {
+  const validateField = useCallback((name: string, value: string): string => {
     if (REQUIRED_FIELDS.includes(name) && (!value || value.trim() === "")) {
       return `${name === "relationship" ? "Relationship" : name.charAt(0).toUpperCase() + name.slice(1)} is required`;
     }
