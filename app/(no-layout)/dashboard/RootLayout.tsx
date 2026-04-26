@@ -29,7 +29,7 @@ export default function RootLayout({
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
       />
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1">
         <TopBar
           user={session.user}
           collapsed={sidebarCollapsed}

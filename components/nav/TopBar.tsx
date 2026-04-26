@@ -14,13 +14,13 @@ export default function TopBar({
   toggleMobile: () => void;
 }) {
   return (
-    <div className="bg-white sticky top-0 border-b border-gray-200 px-4 sm:px-6 py-4 sm:py-7">
+    <div className="bg-white z-50 sticky top-0 border-b border-gray-200 px-4 sm:px-6 py-4 sm:py-7">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
           {/* Mobile menu button */}
           <button
             onClick={toggleMobile}
-            className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+            className="md:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
             aria-label="Toggle mobile menu"
           >
             <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
@@ -29,7 +29,7 @@ export default function TopBar({
           {/* Desktop collapse button */}
           <button
             onClick={toggleCollapse}
-            className="hidden lg:flex p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+            className="hidden md:flex p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? (

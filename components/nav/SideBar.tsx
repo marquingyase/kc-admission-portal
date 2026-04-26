@@ -29,7 +29,6 @@ export default function SideBar({
   const pathname = usePathname();
 
   const handleNavClick = () => {
-    // Close mobile sidebar when a link is clicked
     if (mobileOpen) {
       onClose();
     }
@@ -40,7 +39,7 @@ export default function SideBar({
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -48,14 +47,14 @@ export default function SideBar({
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky inset-y-0 left-0 z-50 top-0 ${
+        className={`fixed md:sticky inset-y-0 left-0 z-50 top-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:translate-x-0 ${
-          collapsed ? "lg:w-20" : "lg:w-64"
+        } md:translate-x-0 ${
+          collapsed ? "md:w-20" : "md:w-64"
         } w-64 h-screen bg-gray-800 text-white flex flex-col shadow-xl transition-all duration-300 ease-in-out`}
       >
         {/* Mobile close button */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-700 lg:hidden">
+        <div className="flex items-center justify-between p-4 border-b border-gray-700 md:hidden">
           <div className="flex items-center space-x-2">
             <Logo />
             <h1 className="text-xl font-bold bg-gray-400 bg-clip-text text-transparent">
@@ -72,7 +71,7 @@ export default function SideBar({
         </div>
 
         {/* Logo/Brand Section - Hidden on mobile (shown above), visible on desktop */}
-        <div className="hidden lg:block p-6 border-b border-gray-700">
+        <div className="hidden md:block p-6 border-b border-gray-700">
           <div className="flex items-center justify-center">
             <Logo />
             {!collapsed && (
@@ -95,8 +94,8 @@ export default function SideBar({
                 href={item.href}
                 onClick={handleNavClick}
                 className={`flex items-center ${
-                  collapsed ? "lg:justify-center lg:px-2" : "lg:space-x-3 lg:px-4"
-                } px-4 py-3 space-x-3 lg:space-x-0 rounded-lg transition-all duration-200 group relative ${
+                  collapsed ? "md:justify-center md:px-2" : "md:space-x-3 md:px-4"
+                } px-4 py-3 space-x-3 md:space-x-0 rounded-lg transition-all duration-200 group relative ${
                   isActive
                     ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30"
                     : "text-gray-300 hover:bg-gray-700 hover:text-white"
@@ -110,17 +109,17 @@ export default function SideBar({
                 />
                 
                 {/* Always show text on mobile, conditionally on desktop */}
-                <span className={`font-medium whitespace-nowrap ${collapsed ? "lg:hidden" : ""}`}>
+                <span className={`font-medium whitespace-nowrap ${collapsed ? "md:hidden" : ""}`}>
                   {item.name}
                 </span>
                 
                 {!collapsed && isActive && (
-                  <div className="hidden lg:block ml-auto w-1 h-6 bg-white rounded-full"></div>
+                  <div className="hidden md:block ml-auto w-1 h-6 bg-white rounded-full"></div>
                 )}
 
                 {/* Tooltip for collapsed state on desktop */}
                 {collapsed && (
-                  <div className="hidden lg:block absolute left-full ml-3 px-3 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 shadow-lg">
+                  <div className="hidden md:block absolute left-full ml-3 px-3 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 shadow-lg">
                     {item.name}
                     <div className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
                   </div>
