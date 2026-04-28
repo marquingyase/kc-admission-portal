@@ -1,15 +1,7 @@
-
 "use client";
 
 import Link from "next/link";
-import {
-  Phone,
-  Mail,
-  MapPin,
-  Clock,
-  ArrowRight,
-  Link2,
-} from "lucide-react";
+import { Phone, Mail, MapPin, Clock, ArrowRight, Link2 } from "lucide-react";
 import Logo from "../Logo";
 import Container from "../Container";
 
@@ -78,8 +70,8 @@ export default function Footer() {
             </Link>
             <p className="text-sm text-gray-400 leading-relaxed mb-6 max-w-md">
               Kessben University College is committed to providing quality
-              higher education that prepares students for successful careers
-              and leadership roles in society.
+              higher education that prepares students for successful careers and
+              leadership roles in society.
             </p>
 
             {/* Social Links */}
@@ -177,6 +169,12 @@ export default function Footer() {
               &copy; {currentYear} Kessben University College. All rights
               reserved.
             </p>
+            <Link
+              href="/admin/login"
+              className="text-sm text-gray-500 hover:text-white transition-colors"
+            >
+              Admin Login
+            </Link>
           </div>
         </Container>
       </div>

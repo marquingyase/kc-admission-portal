@@ -1,4 +1,3 @@
-// app/(no-layout)/dashboard/page.tsx
 "use client";
 
 import ApplicationCard from "@/components/application/ApplicationCard";

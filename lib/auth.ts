@@ -19,24 +19,16 @@ export const auth = betterAuth({
     }),
     user: {
         additionalFields: {
+            role: {
+                type: "string",
+                required: true,
+                defaultValue: "user",
+            },
             phoneNumber: {
                 type: "string",
                 required: true,
             },
         },
-        changeEmail: {
-            enabled: true,
-            sendChangeEmailConfirmation: async ({ user, newEmail, url }: { user: User; newEmail: string; url: string }) => {
-                void sendEmailAction({
-                    to: user.email,
-                    subject: 'Approve email change',
-                    meta: {
-                        description: `Click the link to approve the change to ${newEmail}: ${url}`,
-                        link: String(url)
-                    },
-                })
-            }
-        }
     },
     emailVerification: {
         sendOnSignUp: true,
@@ -67,7 +59,7 @@ export const auth = betterAuth({
             hash: hashPassword,
             verify: verifyPassword
         },
-         sendResetPassword: async ({ user, url, token }, request) => {
+        sendResetPassword: async ({ user, url, token }, request) => {
             const link = new URL(url);
             link.searchParams.set("callbackURL", "/reset-password");
 
