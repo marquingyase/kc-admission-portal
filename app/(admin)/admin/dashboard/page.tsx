@@ -54,16 +54,11 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
 
   useEffect(() => {
-    if (session === undefined) return;
-
-    if (!session?.user) {
-      router.push("/admin/login");
-      return;
-    }
-
-    const userRole = (session.user as any).role || "user";
-    if (userRole !== "admin" && userRole !== "super_admin") {
-      router.push("/admin/login");
+    if (session) {
+      const userRole = (session.user as any).role || "user";
+      if (userRole !== "admin" && userRole !== "super_admin") {
+        router.push("/admin/login");
+      }
     }
 
     const fetchData = async () => {

@@ -20,12 +20,12 @@ export default async function DashboardLayout({
     })
     .catch(() => null);
 
-  // if (
-  //   !session ||
-  //   (session.user.role !== "admin" && session.user.role !== "super_admin")
-  // ) {
-  //   redirect("/admin/login");
-  // }
+  if (
+    !session ||
+    (session.user.role !== "admin" && session.user.role !== "super_admin")
+  ) {
+    redirect("/admin/login");
+  }
 
   return <RootLayout session={session}>{children}</RootLayout>;
 }

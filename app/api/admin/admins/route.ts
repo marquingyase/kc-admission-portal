@@ -9,19 +9,50 @@ export async function GET(req: NextRequest) {
     if (error) return error;
 
     try {
+        const users = database.collection("user");
+        const accounts = database.collection("account");
+        const sessions = database.collection("session");
 
-        // Get users with admin roles from your user collection
-        const users = database.collection("users");
-
+        // Get all users with admin or super_admin role
         const adminList = await users
             .find(
-                { role: { $in: ["admin", "super_admin"] } },
-                // { projection: { password: 0, hashedPassword: 0 } }
+                { role: { $in: ["admin", "super_admin"] } }
             )
             .sort({ createdAt: -1 })
             .toArray();
 
-        return NextResponse.json({ success: true, admins: adminList });
+        // Enrich admin data with account and session info
+        const enrichedAdmins = await Promise.all(
+            adminList.map(async (user) => {
+                // Get account info (email verification status, etc.)
+                const account = await accounts.findOne({ userId: user._id });
+                
+                // Get last session
+                const lastSession = await sessions.findOne(
+                    { userId: user._id },
+                    { sort: { createdAt: -1 } }
+                );
+
+                return {
+                    _id: user._id.toString(),
+                    name: user.name || "N/A",
+                    email: user.email,
+                    role: user.role || "admin",
+                    status: user.status || "active",
+                    emailVerified: user.emailVerified || false,
+                    phoneNumber: user.phoneNumber || "",
+                    createdAt: user.createdAt,
+                    updatedAt: user.updatedAt,
+                    lastLogin: lastSession?.createdAt || null,
+                    hasPassword: !!account?.password,
+                };
+            })
+        );
+
+        return NextResponse.json({ 
+            success: true, 
+            admins: enrichedAdmins 
+        });
     } catch (error) {
         console.error("Error fetching admins:", error);
         return NextResponse.json(

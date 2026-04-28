@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/authClient";
 import {
   UserPlus,
-  Shield,
-  LogOut,
   CheckCircle,
   XCircle,
   Trash2,
@@ -14,14 +12,19 @@ import {
   Mail,
   Calendar,
   X,
+  Phone,
+  Clock,
+  Shield,
 } from "lucide-react";
 import Container from "@/components/Container";
+import { toast } from "sonner";
 
 interface AdminUser {
   _id: string;
   name: string;
   email: string;
   role: string;
+  phoneNumber: string;
   status: string;
   emailVerified: boolean;
   createdAt: string;
@@ -47,22 +50,14 @@ export default function AdminsManagementPage() {
     role: "admin",
   });
 
-  // Auth check
-  useEffect(() => {
-    if (session === undefined) return;
-    if (!session?.user) {
-      router.push("/admin/login");
-      return;
-    }
-    const userRole = (session.user as any).role || "user";
-    if (userRole !== "super_admin") {
-      router.push("/admin/dashboard");
-    }
-  }, [session, router]);
-
   // Fetch admins
   useEffect(() => {
-    if (!session?.user) return;
+    if (session) {
+      const userRole = (session?.user as any).role || "user";
+      if (userRole !== "super_admin") {
+        router.push("/admin/dashboard");
+      }
+    }
 
     const fetchAdmins = async () => {
       try {
@@ -79,8 +74,7 @@ export default function AdminsManagementPage() {
     };
 
     fetchAdmins();
-
-  }, [session]);
+  }, [session, router]);
 
   const handleCreateAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,11 +92,18 @@ export default function AdminsManagementPage() {
 
       if (data.success) {
         setShowAddModal(false);
-        setNewAdmin({ name: "", email: "", password: "", role: "admin", phoneNumber: "" });
+        setNewAdmin({
+          name: "",
+          email: "",
+          password: "",
+          role: "admin",
+          phoneNumber: "",
+        });
         // Refresh list
         const refreshResponse = await fetch("/api/admin/admins");
         const refreshData = await refreshResponse.json();
         if (refreshData.success) setAdmins(refreshData.admins);
+        toast.success("Admin created successfully");
       } else {
         setError(data.message);
       }
@@ -150,6 +151,25 @@ export default function AdminsManagementPage() {
     }
   };
 
+  const formatDate = (dateString: string) => {
+    if (!dateString) return "Never";
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
+  const formatDateTime = (dateString: string) => {
+    if (!dateString) return "Never";
+    return new Date(dateString).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
 
   if (loading) {
     return (
@@ -161,7 +181,6 @@ export default function AdminsManagementPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
-
       <Container>
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center text-red-700">
@@ -170,14 +189,15 @@ export default function AdminsManagementPage() {
           </div>
         )}
 
-        <div className="bg-white rounded-xl shadow-sm border">
-          <div className="p-6 border-b flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-gray-200">
+          <div className="p-6 border-b border-gray-200 flex items-center justify-between">
             <div>
               <h2 className="text-lg font-semibold text-gray-900">
                 Admin Accounts
               </h2>
               <p className="text-sm text-gray-500 mt-1">
-                {admins.length} admin(s) total
+                {admins.length} admin(s) total •{" "}
+                {admins.filter((a) => a.status === "active").length} active
               </p>
             </div>
             <button
@@ -203,7 +223,10 @@ export default function AdminsManagementPage() {
                     Status
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Email Verified
+                    Verified
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Last Login
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                     Created
@@ -214,55 +237,64 @@ export default function AdminsManagementPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {admins.map((admin) => (
-                  <tr key={admin._id} className="hover:bg-gray-50">
+                {admins.map((adminUser) => (
+                  <tr key={adminUser._id} className="hover:bg-gray-50">
                     <td className="px-6 py-4">
                       <div className="flex items-center">
                         <div className="h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
                           <span className="text-sm font-medium text-indigo-600">
-                            {admin.name?.charAt(0)?.toUpperCase()}
+                            {adminUser.name?.charAt(0)?.toUpperCase() || "?"}
                           </span>
                         </div>
                         <div className="ml-4">
                           <p className="text-sm font-medium text-gray-900">
-                            {admin.name}
+                            {adminUser.name}
                           </p>
                           <p className="text-sm text-gray-500 flex items-center">
                             <Mail className="h-3 w-3 mr-1" />
-                            {admin.email}
+                            {adminUser.email}
                           </p>
+                          {adminUser.phoneNumber && (
+                            <p className="text-xs text-gray-400 flex items-center mt-0.5">
+                              <Phone className="h-3 w-3 mr-1" />
+                              {adminUser.phoneNumber}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <span
                         className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          admin.role === "super_admin"
+                          adminUser.role === "super_admin"
                             ? "bg-purple-100 text-purple-700"
                             : "bg-blue-100 text-blue-700"
                         }`}
                       >
-                        {admin.role.replace("_", " ").toUpperCase()}
+                        {adminUser.role.replace("_", " ").toUpperCase()}
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      {admin.role !== "super_admin" ? (
+                      {adminUser.role !== "super_admin" ? (
                         <button
                           onClick={() =>
-                            handleToggleStatus(admin._id, admin.status)
+                            handleToggleStatus(
+                              adminUser._id,
+                              adminUser.status || "active",
+                            )
                           }
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium cursor-pointer ${
-                            admin.status === "active"
+                            (adminUser.status || "active") === "active"
                               ? "bg-green-100 text-green-700"
                               : "bg-red-100 text-red-700"
                           }`}
                         >
-                          {admin.status === "active" ? (
+                          {(adminUser.status || "active") === "active" ? (
                             <CheckCircle className="h-3 w-3 mr-1" />
                           ) : (
                             <XCircle className="h-3 w-3 mr-1" />
                           )}
-                          {admin.status}
+                          {adminUser.status || "active"}
                         </button>
                       ) : (
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
@@ -272,23 +304,31 @@ export default function AdminsManagementPage() {
                       )}
                     </td>
                     <td className="px-6 py-4">
-                      {admin.emailVerified ? (
-                        <CheckCircle className="h-5 w-5 text-green-500" />
-                      ) : (
-                        <XCircle className="h-5 w-5 text-gray-400" />
-                      )}
+                      <div className="flex items-center space-x-2">
+                        {adminUser.emailVerified ? (
+                          <CheckCircle className="h-5 w-5 text-green-500" />
+                        ) : (
+                          <XCircle className="h-5 w-5 text-gray-400" />
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-500">
+                      <div className="flex items-center">
+                        <Clock className="h-3 w-3 mr-1" />
+                        {formatDateTime(adminUser.lastLogin || "")}
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-500">
                       <div className="flex items-center">
                         <Calendar className="h-3 w-3 mr-1" />
-                        {new Date(admin.createdAt).toLocaleDateString()}
+                        {formatDate(adminUser.createdAt)}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      {admin.role !== "super_admin" && (
+                      {adminUser.role !== "super_admin" && (
                         <button
-                          onClick={() => handleDeleteAdmin(admin._id)}
-                          className="text-red-600 hover:text-red-900"
+                          onClick={() => handleDeleteAdmin(adminUser._id)}
+                          className="text-red-600 hover:text-red-900 p-1 hover:bg-red-50 rounded"
                           title="Remove admin"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -300,6 +340,13 @@ export default function AdminsManagementPage() {
               </tbody>
             </table>
           </div>
+
+          {admins.length === 0 && (
+            <div className="text-center py-12 text-gray-500">
+              <Shield className="h-12 w-12 mx-auto mb-2 text-gray-400" />
+              <p>No admin accounts found</p>
+            </div>
+          )}
         </div>
       </Container>
 
@@ -330,11 +377,12 @@ export default function AdminsManagementPage() {
                   }
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   required
+                  placeholder="Enter admin name"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Email
+                  Email Address
                 </label>
                 <input
                   type="email"
@@ -344,6 +392,7 @@ export default function AdminsManagementPage() {
                   }
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   required
+                  placeholder="admin@kessben.edu.gh"
                 />
               </div>
               <div>
@@ -358,6 +407,7 @@ export default function AdminsManagementPage() {
                   }
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   required
+                  placeholder="+233 000 000 000"
                 />
               </div>
               <div>
@@ -373,6 +423,7 @@ export default function AdminsManagementPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   required
                   minLength={8}
+                  placeholder="Minimum 8 characters"
                 />
               </div>
               <div className="flex justify-end space-x-3 pt-4">
@@ -386,9 +437,16 @@ export default function AdminsManagementPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 flex items-center"
                 >
-                  {submitting ? "Creating..." : "Create Admin"}
+                  {submitting ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Creating...
+                    </>
+                  ) : (
+                    "Create Admin"
+                  )}
                 </button>
               </div>
             </form>

@@ -5,17 +5,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "../Logo";
 import SignOutButton from "../SignOut";
+import { useSession } from "@/lib/authClient";
 
 interface NavItem {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  requiredRole?: string;
 }
 
-const navigation: NavItem[] = [
+const allNavItems: NavItem[] = [
   { name: "Dashboard", href: "/admin/dashboard", icon: Home },
-  { name: "All Applications", href: "/admin/dashboard/applications", icon: File },
-  {name: "Admins", href: "/admin/dashboard/admins", icon: User2},
+  {
+    name: "All Applications",
+    href: "/admin/dashboard/applications",
+    icon: File,
+  },
+  {
+    name: "Admins",
+    href: "/admin/dashboard/admins",
+    icon: User2,
+    requiredRole: "super_admin",
+  },
 ];
 
 export default function SideBar({
@@ -28,6 +39,14 @@ export default function SideBar({
   onClose: () => void;
 }) {
   const pathname = usePathname();
+  const { data: session } = useSession();
+
+  const navigation = allNavItems.filter((item) => {
+    if (item.requiredRole) {
+      return session?.user?.role === item.requiredRole;
+    }
+    return true;
+  });
 
   const handleNavClick = () => {
     if (mobileOpen) {
@@ -95,7 +114,9 @@ export default function SideBar({
                 href={item.href}
                 onClick={handleNavClick}
                 className={`flex items-center ${
-                  collapsed ? "md:justify-center md:px-2" : "md:space-x-3 md:px-4"
+                  collapsed
+                    ? "md:justify-center md:px-2"
+                    : "md:space-x-3 md:px-4"
                 } px-4 py-3 space-x-3 md:space-x-0 rounded-lg transition-all duration-200 group relative ${
                   isActive
                     ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30"
@@ -105,15 +126,19 @@ export default function SideBar({
               >
                 <Icon
                   className={`h-5 w-5 shrink-0 ${
-                    isActive ? "text-white" : "text-gray-400 group-hover:text-white"
+                    isActive
+                      ? "text-white"
+                      : "text-gray-400 group-hover:text-white"
                   }`}
                 />
-                
+
                 {/* Always show text on mobile, conditionally on desktop */}
-                <span className={`font-medium whitespace-nowrap ${collapsed ? "md:hidden" : ""}`}>
+                <span
+                  className={`font-medium whitespace-nowrap ${collapsed ? "md:hidden" : ""}`}
+                >
                   {item.name}
                 </span>
-                
+
                 {!collapsed && isActive && (
                   <div className="hidden md:block ml-auto w-1 h-6 bg-white rounded-full"></div>
                 )}
@@ -132,10 +157,7 @@ export default function SideBar({
 
         {/* User Section & Sign Out */}
         <div className="p-4 border-t border-gray-700">
-          <SignOutButton 
-            collapsed={collapsed} 
-            onSignOut={handleNavClick}
-          />
+          <SignOutButton collapsed={collapsed} onSignOut={handleNavClick} />
         </div>
       </aside>
     </>
