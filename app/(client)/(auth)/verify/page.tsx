@@ -1,4 +1,4 @@
-import { SendVerificationEmailForm } from "@/components/sendVerificationEmailForm";
+import SendVerificationEmailForm from "@/components/sendVerificationEmailForm";
 import { redirect } from "next/navigation";
 
 interface PageProps {

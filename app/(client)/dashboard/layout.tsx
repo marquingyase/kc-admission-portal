@@ -22,5 +22,9 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  return <RootLayout session={session}>{children}</RootLayout>;
+  if (session.user.role === "admin" || session.user.role === "super_admin") {
+    redirect("/admin/dashboard");
+  } else {
+    return <RootLayout session={session!}>{children}</RootLayout>;
+  }
 }

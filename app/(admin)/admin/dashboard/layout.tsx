@@ -14,18 +14,16 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api
-    .getSession({
-      headers: await headers(),
-    })
-    .catch(() => null);
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
-  if (
-    !session ||
-    (session.user.role !== "admin" && session.user.role !== "super_admin")
-  ) {
+  if (!session) {
     redirect("/admin/login");
   }
-
-  return <RootLayout session={session}>{children}</RootLayout>;
+  if (!(session.user.role === "admin" || session.user.role === "super_admin")) {
+    redirect("/admin/dashboard");
+  } else {
+    return <RootLayout session={session}>{children}</RootLayout>;
+  }
 }
