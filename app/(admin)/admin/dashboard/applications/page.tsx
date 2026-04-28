@@ -10,17 +10,20 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  XCircle,
-  X,
-  Shield,
-  LogOut,
 } from "lucide-react";
+import Container from "@/components/Container";
+import Link from "next/link";
 
 interface Application {
   _id: string;
   applicationNumber: string;
   applicantType: "ghanaian" | "foreign";
-  applicationStatus: "draft" | "submitted" | "under_review" | "accepted" | "rejected";
+  applicationStatus:
+    | "draft"
+    | "submitted"
+    | "under_review"
+    | "accepted"
+    | "rejected";
   paymentStatus: "pending" | "paid" | "failed";
   paymentReference?: string;
   paymentAmount?: number;
@@ -63,14 +66,6 @@ const paymentStatusStyles: Record<string, string> = {
   failed: "bg-red-100 text-red-700",
 };
 
-const StatusIcon: Record<string, any> = {
-  draft: Clock,
-  submitted: FileText,
-  under_review: AlertCircle,
-  accepted: CheckCircle2,
-  rejected: XCircle,
-};
-
 const PaymentIcon: Record<string, any> = {
   paid: CheckCircle2,
   pending: Clock,
@@ -89,8 +84,6 @@ export default function AdminApplicationsPage() {
   const [filterType, setFilterType] = useState<string>("all");
   const [sortField, setSortField] = useState<string>("createdAt");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
-  const [selectedApp, setSelectedApp] = useState<Application | null>(null);
-  const [showDetails, setShowDetails] = useState(false);
   const [stats, setStats] = useState({
     total: 0,
     pending: 0,
@@ -98,52 +91,43 @@ export default function AdminApplicationsPage() {
     rejected: 0,
   });
 
-  // Auth check
-  useEffect(() => {
-    if (session === undefined) return;
-    if (!session?.user) {
-      router.push("/admin/login");
-      return;
-    }
-    const userRole = (session.user as any).role || "user";
-    if (userRole !== "admin" && userRole !== "super_admin") {
-      router.push("/admin/login");
-    }
-  }, [session, router]);
-
   // Fetch applications
   useEffect(() => {
-    if (!session?.user) return;
-
-    let cancelled = false;
+    if (session) {
+      const userRole = (session.user as any).role || "user";
+      if (userRole !== "admin" && userRole !== "super_admin") {
+        router.push("/admin/login");
+      }
+    }
 
     const fetchApplications = async () => {
-      if (!cancelled) setLoading(true);
+      setLoading(true);
 
       try {
         const params = new URLSearchParams();
         if (filterStatus !== "all") params.append("status", filterStatus);
-        if (filterPayment !== "all") params.append("paymentStatus", filterPayment);
+        if (filterPayment !== "all")
+          params.append("paymentStatus", filterPayment);
         if (filterType !== "all") params.append("applicantType", filterType);
 
-        const response = await fetch(`/api/admin/applications?${params.toString()}`);
+        const response = await fetch(
+          `/api/admin/applications?${params.toString()}`,
+        );
         if (!response.ok) throw new Error("Failed to fetch");
 
         const data = await response.json();
-        if (!cancelled) {
-          setApplications(data.applications || []);
-          if (data.stats) setStats(data.stats);
-        }
+
+        setApplications(data.applications || []);
+        if (data.stats) setStats(data.stats);
       } catch (error) {
         console.error("Error:", error);
       } finally {
-        if (!cancelled) setLoading(false);
+        setLoading(false);
       }
     };
 
     fetchApplications();
-    return () => { cancelled = true; };
-  }, [session, filterStatus, filterPayment, filterType]);
+  }, [session, filterStatus, filterPayment, filterType, router]);
 
   // Filter and sort - use useMemo
   const filteredApplications = useMemo(() => {
@@ -157,7 +141,9 @@ export default function AdminApplicationsPage() {
           app.personalDetails?.firstName?.toLowerCase().includes(searchStr) ||
           app.personalDetails?.surname?.toLowerCase().includes(searchStr) ||
           app.personalDetails?.email?.toLowerCase().includes(searchStr) ||
-          app.programmeChoices?.firstChoice?.name?.toLowerCase().includes(searchStr)
+          app.programmeChoices?.firstChoice?.name
+            ?.toLowerCase()
+            .includes(searchStr)
         );
       });
     }
@@ -171,15 +157,19 @@ export default function AdminApplicationsPage() {
         bValue = bValue ? new Date(bValue).getTime() : 0;
       }
 
-      return sortDirection === "asc" 
-        ? (aValue > bValue ? 1 : -1) 
-        : (aValue < bValue ? 1 : -1);
+      return sortDirection === "asc"
+        ? aValue > bValue
+          ? 1
+          : -1
+        : aValue < bValue
+          ? 1
+          : -1;
     });
   }, [applications, searchTerm, sortField, sortDirection]);
 
   const handleSort = (field: string) => {
     if (sortField === field) {
-      setSortDirection(prev => prev === "asc" ? "desc" : "asc");
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
       setSortField(field);
       setSortDirection("asc");
@@ -195,10 +185,12 @@ export default function AdminApplicationsPage() {
       });
 
       if (response.ok) {
-        setApplications(prev =>
-          prev.map(app =>
-            app._id === appId ? { ...app, applicationStatus: newStatus as any } : app
-          )
+        setApplications((prev) =>
+          prev.map((app) =>
+            app._id === appId
+              ? { ...app, applicationStatus: newStatus as any }
+              : app,
+          ),
         );
       }
     } catch (error) {
@@ -206,13 +198,8 @@ export default function AdminApplicationsPage() {
     }
   };
 
-  const handleViewDetails = (app: Application) => {
-    setSelectedApp(app);
-    setShowDetails(true);
-  };
-
   const getStatusLabel = (status: string) => {
-    return status.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+    return status.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
   const getApplicationName = (app: Application) => {
@@ -220,19 +207,6 @@ export default function AdminApplicationsPage() {
       return `${app.personalDetails.surname} ${app.personalDetails.firstName || ""}`;
     }
     return "N/A";
-  };
-
-  const formatDate = (dateString: string) => {
-    if (!dateString) return "N/A";
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short", day: "numeric", year: "numeric",
-    });
-  };
-
-  const handleLogout = async () => {
-    const { authClient } = await import("@/lib/authClient");
-    await authClient.signOut();
-    router.push("/admin/login");
   };
 
   if (loading) {
@@ -245,53 +219,36 @@ export default function AdminApplicationsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center space-x-4">
-              <Shield className="h-8 w-8 text-indigo-600" />
-              <span className="text-xl font-bold text-gray-900">Applications</span>
-            </div>
-            <div className="flex items-center space-x-4">
-              <button
-                onClick={() => router.push("/admin/dashboard")}
-                className="text-sm text-gray-600 hover:text-gray-900"
-              >
-                Dashboard
-              </button>
-              <button onClick={handleLogout} className="text-sm text-gray-600 hover:text-gray-900">
-                <LogOut className="h-4 w-4 inline mr-1" />
-                Sign Out
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <Container>
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white rounded-lg shadow-sm border p-4">
+          <div className="bg-white rounded-lg border border-gray-200 p-4">
             <p className="text-sm text-gray-500">Total</p>
+
             <p className="text-2xl font-bold">{stats.total}</p>
           </div>
-          <div className="bg-white rounded-lg shadow-sm border p-4">
+          <div className="bg-white rounded-lg border border-gray-200 p-4">
             <p className="text-sm text-gray-500">Pending Review</p>
-            <p className="text-2xl font-bold text-yellow-600">{stats.pending}</p>
+            <p className="text-2xl font-bold text-yellow-600">
+              <p className="text-2xl font-bold">{stats.pending}</p>
+            </p>
           </div>
-          <div className="bg-white rounded-lg shadow-sm border p-4">
+          <div className="bg-white rounded-lg border border-gray-200 p-4">
             <p className="text-sm text-gray-500">Accepted</p>
-            <p className="text-2xl font-bold text-green-600">{stats.accepted}</p>
+            <p className="text-2xl font-bold text-green-600">
+              <p className="text-2xl font-bold">{stats.accepted}</p>
+            </p>
           </div>
-          <div className="bg-white rounded-lg shadow-sm border p-4">
+          <div className="bg-white rounded-lg border border-gray-200 p-4">
             <p className="text-sm text-gray-500">Rejected</p>
-            <p className="text-2xl font-bold text-red-600">{stats.rejected}</p>
+            <p className="text-2xl font-bold text-red-600">
+              <p className="text-2xl font-bold">{stats.rejected}</p>
+            </p>
           </div>
         </div>
 
         {/* Filters */}
-        <div className="bg-white rounded-lg shadow-sm border p-4 mb-6">
+        <div className="bg-white rounded-lg border border-gray-200 p-4 mb-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -300,13 +257,13 @@ export default function AdminApplicationsPage() {
                 placeholder="Search..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border rounded-lg text-sm"
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm"
               />
             </div>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
             >
               <option value="all">All Statuses</option>
               <option value="draft">Draft</option>
@@ -318,7 +275,7 @@ export default function AdminApplicationsPage() {
             <select
               value={filterPayment}
               onChange={(e) => setFilterPayment(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
             >
               <option value="all">All Payments</option>
               <option value="paid">Paid</option>
@@ -328,7 +285,7 @@ export default function AdminApplicationsPage() {
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
             >
               <option value="all">All Types</option>
               <option value="ghanaian">Ghanaian</option>
@@ -338,29 +295,43 @@ export default function AdminApplicationsPage() {
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-gray-50 border-b">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Applicant</th>
-                  <th 
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Applicant
+                  </th>
+                  <th
                     className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase cursor-pointer"
                     onClick={() => handleSort("applicationNumber")}
                   >
-                    App # {sortField === "applicationNumber" && (sortDirection === "asc" ? "↑" : "↓")}
+                    App #{" "}
+                    {sortField === "applicationNumber" &&
+                      (sortDirection === "asc" ? "↑" : "↓")}
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Programme</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Payment</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Programme
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Type
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Payment
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Status
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {filteredApplications.map((app) => {
-                  const AppStatusIcon = StatusIcon[app.applicationStatus] || Clock;
-                  const AppPaymentIcon = PaymentIcon[app.paymentStatus] || Clock;
+                  const AppPaymentIcon =
+                    PaymentIcon[app.paymentStatus] || Clock;
 
                   return (
                     <tr key={app._id} className="hover:bg-gray-50">
@@ -369,24 +340,36 @@ export default function AdminApplicationsPage() {
                           <p className="text-sm font-medium text-gray-900">
                             {getApplicationName(app)}
                           </p>
-                          <p className="text-xs text-gray-500">{app.personalDetails?.email || "N/A"}</p>
+                          <p className="text-xs text-gray-500">
+                            {app.personalDetails?.email || "N/A"}
+                          </p>
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-sm font-mono">{app.applicationNumber}</span>
+                        <span className="text-sm font-mono">
+                          {app.applicationNumber}
+                        </span>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-sm">{app.programmeChoices?.firstChoice?.name || "N/A"}</p>
+                        <p className="text-sm">
+                          {app.programmeChoices?.firstChoice?.name || "N/A"}
+                        </p>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${
-                          app.applicantType === "foreign" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"
-                        }`}>
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${
+                            app.applicantType === "foreign"
+                              ? "bg-purple-100 text-purple-700"
+                              : "bg-blue-100 text-blue-700"
+                          }`}
+                        >
                           {app.applicantType}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${paymentStatusStyles[app.paymentStatus]}`}>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${paymentStatusStyles[app.paymentStatus]}`}
+                        >
                           <AppPaymentIcon className="h-3 w-3 mr-1" />
                           {getStatusLabel(app.paymentStatus)}
                         </span>
@@ -394,7 +377,9 @@ export default function AdminApplicationsPage() {
                       <td className="px-4 py-3">
                         <select
                           value={app.applicationStatus}
-                          onChange={(e) => handleStatusChange(app._id, e.target.value)}
+                          onChange={(e) =>
+                            handleStatusChange(app._id, e.target.value)
+                          }
                           className={`text-xs px-2 py-1 rounded-full border-0 font-medium cursor-pointer ${statusStyles[app.applicationStatus]}`}
                         >
                           <option value="draft">Draft</option>
@@ -405,12 +390,12 @@ export default function AdminApplicationsPage() {
                         </select>
                       </td>
                       <td className="px-4 py-3">
-                        <button
-                          onClick={() => handleViewDetails(app)}
+                        <Link 
+                          href={`/admin/dashboard/applications/${app._id}`}
                           className="text-indigo-600 hover:text-indigo-900"
                         >
                           <Eye className="h-5 w-5" />
-                        </button>
+                        </Link>
                       </td>
                     </tr>
                   );
@@ -425,15 +410,18 @@ export default function AdminApplicationsPage() {
             </div>
           )}
         </div>
-      </div>
+      </Container>
 
       {/* Details Modal */}
-      {showDetails && selectedApp && (
+      {/* {showDetails && selectedApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b p-6 flex items-center justify-between">
               <h2 className="text-xl font-bold">Application Details</h2>
-              <button onClick={() => setShowDetails(false)} className="text-gray-400 hover:text-gray-600">
+              <button
+                onClick={() => setShowDetails(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
                 <X className="h-6 w-6" />
               </button>
             </div>
@@ -445,49 +433,66 @@ export default function AdminApplicationsPage() {
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Status</p>
-                  <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${statusStyles[selectedApp.applicationStatus]}`}>
+                  <span
+                    className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${statusStyles[selectedApp.applicationStatus]}`}
+                  >
                     {getStatusLabel(selectedApp.applicationStatus)}
                   </span>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Applicant Name</p>
-                  <p className="font-medium">{getApplicationName(selectedApp)}</p>
+                  <p className="font-medium">
+                    {getApplicationName(selectedApp)}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Email</p>
-                  <p className="font-medium">{selectedApp.personalDetails?.email || "N/A"}</p>
+                  <p className="font-medium">
+                    {selectedApp.personalDetails?.email || "N/A"}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Phone</p>
-                  <p className="font-medium">{selectedApp.personalDetails?.phone || "N/A"}</p>
+                  <p className="font-medium">
+                    {selectedApp.personalDetails?.phone || "N/A"}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Applicant Type</p>
-                  <p className="font-medium capitalize">{selectedApp.applicantType}</p>
+                  <p className="font-medium capitalize">
+                    {selectedApp.applicantType}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Payment Status</p>
-                  <p className="font-medium capitalize">{selectedApp.paymentStatus}</p>
+                  <p className="font-medium capitalize">
+                    {selectedApp.paymentStatus}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Payment Amount</p>
                   <p className="font-medium">
-                    {selectedApp.paymentCurrency === "USD" ? "$" : "₵"}{selectedApp.paymentAmount || "N/A"}
+                    {selectedApp.paymentCurrency === "USD" ? "$" : "₵"}
+                    {selectedApp.paymentAmount || "N/A"}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Programme</p>
-                  <p className="font-medium">{selectedApp.programmeChoices?.firstChoice?.name || "N/A"}</p>
+                  <p className="font-medium">
+                    {selectedApp.programmeChoices?.firstChoice?.name || "N/A"}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Created</p>
-                  <p className="font-medium">{formatDate(selectedApp.createdAt)}</p>
+                  <p className="font-medium">
+                    {formatDate(selectedApp.createdAt)}
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      )}
+      )} */}
     </div>
   );
 }

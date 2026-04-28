@@ -26,126 +26,16 @@ import {
   Users,
   Briefcase,
 } from "lucide-react";
-
-interface Application {
-  _id: string;
-  applicationNumber: string;
-  applicantType: "ghanaian" | "foreign";
-  applicationStatus:
-    | "draft"
-    | "submitted"
-    | "under_review"
-    | "accepted"
-    | "rejected";
-  paymentStatus: "pending" | "paid" | "failed";
-  paymentReference?: string;
-  paymentAmount?: number;
-  paymentCurrency?: string;
-  stage: number;
-  lastUpdatedStage: number;
-  createdAt: string;
-  updatedAt: string;
-  submittedAt?: string;
-  personalDetails?: PersonalDetails;
-  parentDetails?: ParentDetails;
-  education?: EducationDetails;
-  programmeChoices?: ProgrammeChoices;
-  declaration?: Declaration;
-}
-
-interface PersonalDetails {
-  surname?: string;
-  firstName?: string;
-  otherNames?: string;
-  dateOfBirth?: string;
-  sex?: string;
-  nationality?: string;
-  placeOfBirth?: string;
-  hometown?: string;
-  region?: string;
-  physicallyChallenged?: string;
-  disabilityForm?: string;
-  residentialAddress?: string;
-  gpsAddress?: string;
-  postalAddress?: string;
-  phone?: string;
-  email?: string;
-  idType?: string;
-  idNumber?: string;
-}
-
-interface ParentDetails {
-  name?: string;
-  digitalAddress?: string;
-  occupation?: string;
-  phone?: string;
-  email?: string;
-  relationship?: string;
-}
-
-interface EducationDetails {
-  modeOfApplication?: string;
-  schools?: Array<{
-    name: string;
-    location: string;
-    from: string;
-    to: string;
-  }>;
-  examDetails?: Array<{
-    sitting: number;
-    monthYear: string;
-    indexNumber: string;
-    examinationCenter: string;
-    examBoard: string;
-  }>;
-  coreGrades?: Array<{
-    subject: string;
-    grades: Record<string, string>;
-  }>;
-  electiveGrades?: Array<{
-    subject: string;
-    grades: Record<string, string>;
-  }>;
-}
-
-interface ProgrammeChoices {
-  firstChoice?: {
-    code?: string;
-    option?: string;
-  };
-  secondChoice?: {
-    code?: string;
-    option?: string;
-  };
-  thirdChoice?: {
-    code?: string;
-    option?: string;
-  };
-  financing?: string;
-  preferredStream?: string;
-  howDidYouHear?: string;
-}
-
-interface Declaration {
-  agreed?: boolean;
-  signatureDate?: string;
-  corroboratorName?: string;
-  corroboratorAddress?: string;
-  corroboratorPhone?: string;
-  feePaymentConfirmed?: boolean;
-}
-
-const PROGRAMMES: Record<string, string> = {
-  "01": "B.Sc. Business Administration",
-  "02": "B.Sc. Logistics, Procurement and Supply Chain Management",
-  "03": "B.Sc. Information and Communication Technology",
-  "04": "B.A. Media and Communication Studies",
-  "05": "B.Sc. Nursing",
-  "06": "B.Sc. Midwifery",
-  "07": "B.A. Politics and International Relations",
-  "09": "B.A. Public Administration and Leadership Studies",
-  "10": "B.Sc. Computer Science with Entrepreneurship",
-};
+import {
+  Application,
+  DeclarationFormData,
+  EducationFormData,
+  ParentDetailsData,
+  PersonalDetailsFormData,
+  ProgrammeChoicesFormData,
+  PROGRAMMES,
+  School,
+} from "@/types";
 
 export default function ApplicationDetailsPage() {
   const session = useSession();
@@ -482,7 +372,11 @@ export default function ApplicationDetailsPage() {
 }
 
 // Personal Details Tab
-function PersonalDetailsTab({ details }: { details?: PersonalDetails }) {
+function PersonalDetailsTab({
+  details,
+}: {
+  details?: PersonalDetailsFormData;
+}) {
   if (!details) {
     return (
       <div className="text-center py-8 text-gray-500">
@@ -561,7 +455,7 @@ function PersonalDetailsTab({ details }: { details?: PersonalDetails }) {
 }
 
 // Parent Details Tab
-function ParentDetailsTab({ details }: { details?: ParentDetails }) {
+function ParentDetailsTab({ details }: { details?: ParentDetailsData }) {
   if (!details) {
     return (
       <div className="text-center py-8 text-gray-500">
@@ -598,7 +492,7 @@ function ParentDetailsTab({ details }: { details?: ParentDetails }) {
 }
 
 // Education Details Tab
-function EducationDetailsTab({ details }: { details?: EducationDetails }) {
+function EducationDetailsTab({ details }: { details?: EducationFormData }) {
   if (!details) {
     return (
       <div className="text-center py-8 text-gray-500">
@@ -625,7 +519,7 @@ function EducationDetailsTab({ details }: { details?: EducationDetails }) {
             Schools Attended
           </h4>
           <div className="space-y-2">
-            {details.schools.map((school, index) => (
+            {details.schools.map((school: School, index: number) => (
               <div key={index} className="bg-gray-50 rounded-lg p-3">
                 <p className="text-sm font-medium text-gray-900">
                   {school.name || "Unnamed School"}
@@ -783,7 +677,11 @@ function EducationDetailsTab({ details }: { details?: EducationDetails }) {
 }
 
 // Programme Details Tab
-function ProgrammeDetailsTab({ details }: { details?: ProgrammeChoices }) {
+function ProgrammeDetailsTab({
+  details,
+}: {
+  details?: ProgrammeChoicesFormData;
+}) {
   if (!details) {
     return (
       <div className="text-center py-8 text-gray-500">
@@ -799,9 +697,9 @@ function ProgrammeDetailsTab({ details }: { details?: ProgrammeChoices }) {
 
       <div className="space-y-4">
         {["firstChoice", "secondChoice", "thirdChoice"].map((choice) => {
-          const choiceData = details[choice as keyof ProgrammeChoices] as
-            | { code?: string; option?: string }
-            | undefined;
+          const choiceData = details[
+            choice as keyof ProgrammeChoicesFormData
+          ] as { code?: string; option?: string } | undefined;
           return (
             <div key={choice} className="bg-gray-50 rounded-lg p-4">
               <h4 className="text-sm font-semibold text-gray-700 capitalize mb-2">
@@ -848,7 +746,7 @@ function ProgrammeDetailsTab({ details }: { details?: ProgrammeChoices }) {
 }
 
 // Declaration Details Tab
-function DeclarationDetailsTab({ details }: { details?: Declaration }) {
+function DeclarationDetailsTab({ details }: { details?: DeclarationFormData }) {
   if (!details) {
     return (
       <div className="text-center py-8 text-gray-500">
