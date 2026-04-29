@@ -71,6 +71,7 @@ export default function AdmissionSignIn() {
       setPassword("");
 
       toast.success("Signed in successfully!");
+      router.push("/dashboard");
     } catch (error) {
       console.error(error);
       setError("Failed to sign in. Please try again.");

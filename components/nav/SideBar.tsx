@@ -52,7 +52,7 @@ export default function SideBar({
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         } md:translate-x-0 ${
           collapsed ? "md:w-20" : "md:w-64"
-        } w-64 h-screen bg-gray-800 text-white flex flex-col shadow-xl transition-all duration-300 ease-in-out`}
+        } w-64 h-screen bg-gray-800 text-white flex flex-col transition-all duration-300 ease-in-out`}
       >
         {/* Mobile close button */}
         <div className="flex items-center justify-between p-4 border-b border-gray-700 md:hidden">
